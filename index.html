@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PãoKentin</title>
+  <style>
+    body{font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 0; padding: 24px; background:#fafafa;}
+    header{display:flex; gap:12px; align-items:center; margin-bottom:16px;}
+    input, button, select{padding:10px; border-radius:10px; border:1px solid #ddd;}
+    .card{background:#fff; padding:18px; border-radius:16px; box-shadow: 0 10px 30px rgba(0,0,0,.06); margin-bottom:16px;}
+    a.button{padding:10px 14px; border-radius:10px; background:#111; color:#fff; text-decoration:none; display:inline-block;}
+    .muted{color:#666;}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🥖 PãoKentin</h1>
+  </header>
+
+  <div class="card">
+    <label>URL do Back-end:
+      <input id="apiBase" value="http://localhost:8080" style="width:280px" />
+    </label>
+    <div style="display:flex; gap:12px; margin-top:12px;">
+      <a class="button" href="padeiro.html">Tela do Padeiro</a>
+      <a class="button" href="cliente.html">Tela do Cliente</a>
+      <a class="button" href="#" id="owner">Tela do Dono (Cadastro de Pães)</a>
+    </div>
+  </div>
+
+  <script>
+    // Propaga a base para os links
+    const base = encodeURIComponent(document.querySelector('#apiBase').value);
+    const ownerLink = document.querySelector('#owner');
+    const setLinks = () => {
+      const api = encodeURIComponent(document.querySelector('#apiBase').value);
+      document.querySelector('a[href="padeiro.html"]').href = `padeiro.html?api=${api}`;
+      document.querySelector('a[href="cliente.html"]').href = `cliente.html?api=${api}`;
+      ownerLink.href = `owner.html?api=${api}`;
+    };
+    document.querySelector('#apiBase').addEventListener('input', setLinks);
+    setLinks();
+  </script>
+</body>
+</html>

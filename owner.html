@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dono da Padaria — Pães</title>
+  <style>
+    body{font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 0; padding: 24px; background:#fafafa;}
+    header{display:flex; gap:12px; align-items:center; margin-bottom:16px;}
+    input, button{padding:10px; border-radius:10px; border:1px solid #ddd;}
+    .card{background:#fff; padding:18px; border-radius:16px; box-shadow: 0 10px 30px rgba(0,0,0,.06); margin-bottom:16px;}
+    .grid{display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:12px;}
+    .pill{padding:4px 10px; border-radius:999px; background:#eee; display:inline-block; font-size:12px;}
+  </style>
+</head>
+<body>
+  <header>
+    <h2>🧑‍🍳 Dono — Cadastro de Pães</h2>
+    <a href="index.html">← Voltar</a>
+  </header>
+
+  <div class="card">
+    <label>URL do Back-end:
+      <input id="apiBase" />
+    </label>
+  </div>
+
+  <div class="card">
+    <h3>Novo pão</h3>
+    <div style="display:grid; grid-template-columns: 2fr 1fr 1fr auto; gap:8px; align-items:center;">
+      <input id="descricao" placeholder="Descrição, ex: Pão Francês"/>
+      <input id="tempo" type="number" min="1" placeholder="Tempo de preparo (min)"/>
+      <input id="cor" type="color" value="#f5d142"/>
+      <button id="cadastrar">Cadastrar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Seus pães</h3>
+    <div id="paes" class="grid"></div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const api = params.get('api') || 'http://localhost:8080';
+    document.querySelector('#apiBase').value = api;
+
+    async function listarPaes() {
+      const r = await fetch(`${api}/api/paes`);
+      const paes = await r.json();
+      const grid = document.querySelector('#paes');
+      grid.innerHTML = '';
+      paes.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>${p.descricao}</strong>
+            <span class="pill" style="background:${p.corHex}">${p.tempoPreparoMinutos} min</span>
+          </div>
+          <small>ID: ${p.id}</small>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    async function cadastrar() {
+      const payload = {
+        descricao: document.querySelector('#descricao').value,
+        tempoPreparoMinutos: parseInt(document.querySelector('#tempo').value, 10),
+        corHex: document.querySelector('#cor').value
+      };
+      await fetch(`${api}/api/paes`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+      listarPaes();
+    }
+
+    document.querySelector('#cadastrar').addEventListener('click', cadastrar);
+    listarPaes();
+  </script>
+</body>
+</html>

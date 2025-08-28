@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cliente — Últimas Fornadas</title>
+  <style>
+    body{font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; margin:0; padding:24px; background:#fafafa;}
+    header{display:flex; gap:12px; align-items:center; margin-bottom:16px;}
+    .grid{display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:12px;}
+    .card{background:#fff; padding:18px; border-radius:16px; box-shadow: 0 10px 30px rgba(0,0,0,.06);}
+    .title{display:flex; justify-content:space-between; align-items:center;}
+    .status{font-size:12px; padding:4px 10px; border-radius:999px; background:#eee;}
+    small{display:block; margin-top:4px; color:#666;}
+    .toast {
+      background: #333;
+      color: #fff;
+      padding: 12px 20px;
+      margin-top: 8px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.2);
+      opacity: 0.9;
+      font-weight: 600;
+      animation: slideUp 0.3s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 0.9; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>🛒 Cliente — Últimas Fornadas</h2>
+  </header>    
+
+  <div id="lista" class="grid"></div>
+
+  <div id="toast-container" style="
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+  "></div>
+
+  <script>
+    const api = 'http://localhost:8080'; // URL do backend
+    let state = [];
+
+    function fmt(segundos) {
+      if (segundos == null) return '-';
+      const s = Math.max(0, Math.floor(segundos));
+      const m = Math.floor(s/60);
+      const sec = s % 60;
+      return m.toString().padStart(2,'0') + ":" + sec.toString().padStart(2,'0');
+    }
+
+    function formatarDataBrasileira(iso){
+      if(!iso) return '';
+      const dt = new Date(iso);
+      return new Intl.DateTimeFormat('pt-BR', {
+        day:'2-digit', month:'2-digit', year:'numeric',
+        hour:'2-digit', minute:'2-digit', hour12:false
+      }).format(dt);
+    }
+
+    async function carregar() {
+      try {
+        const r = await fetch(`${api}/api/public/ultimas`);
+        state = await r.json();
+        render();
+      } catch(e){
+        console.error('Erro ao carregar fornadas:', e);
+      }
+    }
+
+    function render() {
+      const grid = document.querySelector('#lista');
+      grid.innerHTML = '';
+
+      state.forEach(item => {
+        const pillColor = item.corHex || '#eee';
+        const status = item.status;
+        const segundos = item.segundosRestantes;
+
+        let fimStr = '';
+        if(status === 'PRONTO' && item.inicioIso && item.tempoPreparoMinutos){
+          const inicio = new Date(item.inicioIso);
+          const fim = new Date(inicio.getTime() + item.tempoPreparoMinutos*60000);
+          fimStr = formatarDataBrasileira(fim.toISOString());
+        }
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="title">
+            <strong>${item.descricao}</strong>
+            <span class="status" style="background:${pillColor}">${status.replace('_',' ')}</span>
+          </div>
+          <div style="margin-top:8px;">
+            ${status==='EM_PRODUCAO' ? `⏳ Faltam <span class="faltam">${fmt(segundos)}</span>` 
+                                     : status==='PRONTO' ? '🔥 Pronto!' : '— Sem fornada'}
+          </div>
+          ${item.inicioIso ? `<small>Início da fornada: ${formatarDataBrasileira(item.inicioIso)}</small>` : ''}
+          ${fimStr ? `<small>Fornada finalizada em: ${fimStr}</small>` : ''}
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function tick() {
+      let changed = false;
+      state.forEach(it=>{
+        if(it.status==='EM_PRODUCAO' && typeof it.segundosRestantes==='number'){
+          it.segundosRestantes = Math.max(0,it.segundosRestantes-1);
+          if(it.segundosRestantes===0){
+            it.status='PRONTO';
+            showToast(`🍞 Fornada de ${it.descricao} ficou pronta!`);
+          }
+          changed=true;
+        }
+      });
+      if(changed) render();
+    }
+
+    function showToast(msg){
+      const container = document.getElementById('toast-container');
+      const div = document.createElement('div');
+      div.className = 'toast';
+      div.textContent = msg;
+      container.appendChild(div);
+
+      // Som “plim”
+      const audio = new Audio('https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg');
+      audio.volume = 0.3;
+      audio.play().catch(()=>{}); // evita erro se som bloqueado
+
+      setTimeout(()=>div.remove(),3000);
+    }
+
+    carregar();
+    setInterval(tick,1000);
+    setInterval(carregar,5000);
+  </script>
+</body>
+</html>
